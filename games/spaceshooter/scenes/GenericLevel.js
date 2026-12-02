@@ -16,13 +16,13 @@ class GenericLevel extends Scene {
         sceneTimer.addComponent(new SceneTimerController())
         this.instantiate(sceneTimer, new Vector2(10, 50))
 
-        const wrappedText = new GameObject("WrappedText", [], "UI")
-        wrappedText.addComponent(new MultiLineTextLabel(), {
-            fillStyle: "white",
-            font: "30px Times",
-            lineHeight: 36,
-            text: "We the People of the United States, in Order to form a more perfect Union, establish Justice, insure domestic Tranquility, provide for the common defence, promote the general Welfare, and secure the Blessings of Liberty to ourselves and our Posterity, do ordain and establish this Constitution for the United States of America.",
-        })
-        this.instantiate(wrappedText, new Vector2(10, 100))
+        // const wrappedText = new GameObject("WrappedText", [], "UI")
+        // wrappedText.addComponent(new MultiLineTextLabel(), {
+        //     fillStyle: "white",
+        //     font: "30px Times",
+        //     lineHeight: 36,
+        //     text: "We the People of the United States, in Order to form a more perfect Union, establish Justice, insure domestic Tranquility, provide for the common defence, promote the general Welfare, and secure the Blessings of Liberty to ourselves and our Posterity, do ordain and establish this Constitution for the United States of America.",
+        // })
+        // this.instantiate(wrappedText, new Vector2(10, 100))
     }
 }

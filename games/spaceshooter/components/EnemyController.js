@@ -28,4 +28,15 @@ class EnemyController extends Component{
             enemy.destroy()
         }
     }
+
+    *fire() {
+        const laser = new LaserGameObject()
+        laser.getComponent(LaserController).enabled = false
+
+        instantiate(laser, this.transform.worldPosition)
+        laser.getComponent(ProjectileMovementComponent).launch(this.transform.up)
+
+        yield new WaitForSeconds(0.5)
+        this.isFiring = false
+    }
 }

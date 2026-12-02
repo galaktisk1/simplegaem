@@ -7,19 +7,17 @@ class DungeonBuilderComponent extends Component {
         this.populator = this.gameObject.getComponent(DungeonPopulatorComponent)
     }
 
-    /*
-    * Generates a connected dungeon layout
-    * Starting from one Square room, then selects a random 
-    * available doorway and tries to attach a new room
-
-    * Rooms cannot overlap existing floor tiles (occupied)
-    * Successful placement give unused doorways to frontier
-    * connector rooms count towards the depth of the dungeon, but not max rooms
-
-    * @param {Vector2} startPos - The starting position of the dungeon
-    * @param {number} [maxRooms=7] - The maximum number of non-connector rooms to place
-    * @returns {Array} An array of placed rooms with their positions and connections
-    */
+    /**
+     * Generates a connected dungeon layout, starting with a square room and
+     * attaching rooms at randomly selected available doorways. Rooms may not
+     * overlap existing floor tiles. Unused doorways on successfully placed
+     * rooms are added to the frontier. Connector rooms contribute to dungeon
+     * depth but do not count toward `maxRooms`.
+     *
+     * @param {Vector2} startPos - The starting position of the dungeon.
+     * @param {number} [maxRooms=7] - Maximum number of non-connector rooms.
+     * @returns {Array<Object>} The placed rooms, including their positions and connections.
+     */
     planDungeon(startPos, maxRooms = 7) {
 
         // initialize sets and arrays to track occupied tiles and dead ends
@@ -91,7 +89,7 @@ class DungeonBuilderComponent extends Component {
 
         }
         // debug log the placed rooms, remaining frontier doors, dead ends, and occupied tiles
-        console.log(placed, frontier, deadEnds, occupied)
+        Debug.log(placed, frontier, deadEnds, occupied)
         return placed
     }
 

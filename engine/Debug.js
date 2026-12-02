@@ -1,5 +1,5 @@
 class Debug {
-    static enabled = false
+    static enabled = true
     static commands = []
 
     static drawLine(a, b, color = 'red', duration = 0) {
@@ -24,7 +24,14 @@ class Debug {
     }
 
     static logError(txt) {
-        
+        // should only really be 1 error at a time
+        if (!Debug.enabled) return
+        console.error(txt)
+    }
+    static log(...txt) {
+        // accepts any number of arguments
+        if (!Debug.enabled) return
+        console.log(...txt)
     }
 
     static drawAll(ctx) {
