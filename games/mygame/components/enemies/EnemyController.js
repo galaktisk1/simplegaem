@@ -1,14 +1,11 @@
 class EnemyController extends Component {
-    // TODO: Configure preferred attack distance, damage, and attack cooldown from the enemy definition.
-    // TODO: Approach the player in both axes until within the preferred attack distance.
-    // TODO: Attack at that distance using the configured cooldown.
-    // TODO: Maintain the preferred distance by following or retreating as the player moves.
     speed
     attackDistance = 135
     sightDistance = 700
     isAttacking = false
     isAlerted = false
-    definition = null
+    definition
+
 
     // like Unity's GetComponent<EnemyController>().Init(definition)
     init(definition) {
@@ -56,29 +53,68 @@ class EnemyController extends Component {
         this.msgmanager = GameObject.find("MessageManager").getComponent(MessageManager)
         this.popupmanager = GameObject.find("PopUpManager").getComponent(PopUpManager)
         this.player = GameObject.find("Player")
+
+
+        // BEHAVIOR TREE SETUP
+
+        const bT = new BehaviorTree()
+
+        bT.root = new BT_Selector([
+            // #1 branch: check if the enemy is alerted
+            new BT_Decorator(
+                // CONDITION: get that the enemy is alerted
+                (go) => go.getComponent(EnemyController).isAlerted,
+
+                // CONDITION PASS: if alerted, perform the following parallel actions,
+                // CONDITION FAIL: go back out
+                new BT_Parallel([
+                    // #1 action: face the player
+                    new BT_FacePlayer(this.player),
+                    // #2 action: decide whether to attack or chase the player
+                    new BT_Selector([
+                        new BT_Decorator(
+                            // CONDITION: get that the enemy can attack the player
+                            (go) => {
+                                const ai = go.getComponent(EnemyController)
+
+                                const d = Vector2.distance(
+                                    go.transform.position,
+                                    this.player.transform.position
+                                )
+                                return d <= ai.attackDistance
+                            },
+                            // CONDITION PASS: if the enemy can attack, perform the attack
+                            // CONDITION FAIL: if the enemy cannot attack, try chase
+                            new BT_Attack(this.player)
+                        ),
+                        // CONDITION FAIL: chase the player
+                        new BT_Chase(this.player),
+                    ]),
+                ])
+            ),
+            // #2 branch, vv
+            // CONDITION FAIL: if the enemy is not alerted, idle
+            new BT_Idle(),
+        ])
+
+        this.gameObject.addComponent(bT)
+
+
+
         // roll the health value and set it
         const healthRange = this.definition.healthMax - this.definition.healthMin + 1
         const rolledHealth = GameSession.randomE.nextInt(healthRange) + this.definition.healthMin
         this.health.maxHealth = rolledHealth
         this.attributes.currentExperience = this.definition.experiencePerHealth * rolledHealth + this.definition.experienceBase
-
     }
+
     fixedUpdate() {
         const velocity = this.movement.velocity
-        velocity.x = 0
-        velocity.y = 0
-
-        const enemypos = this.enemy.transform.position
-        if (!this.player || this.player.markForDestroy) return
-
-        const playerpos = this.player.transform.position
-        const directionToPlayer = playerpos.minus(enemypos)
-        const distanceToPlayer = directionToPlayer.magnitude
-
-        if (!this.isAlerted) return
-
-        if (distanceToPlayer > this.attackDistance && Time.deltaTime > 0) {
-            this.movement.moveTowards(playerpos, this.speed)
+        // only zero velocity if the enemy is not alerted, 
+        // so its outside of BT_Chase
+        if (!this.isAlerted) {
+            velocity.x = 0
+            velocity.y = 0
         }
     }
 
@@ -87,6 +123,8 @@ class EnemyController extends Component {
         const enemypos = this.enemy.transform.position
         if (!this.player || this.player.markForDestroy) return
         const playerpos = this.player.transform.position
+
+        // debug the sight line to the player
         Debug.drawLine(enemypos, playerpos, this.blocked ? "red" : "lime")
 
         const directionToPlayer = playerpos.minus(enemypos)
@@ -96,25 +134,7 @@ class EnemyController extends Component {
             this.blocked = Raycast.isBlocked(enemypos, playerpos)
 
         const canSee = distanceToPlayer <= this.sightDistance && !this.blocked
-        if (canSee) this.isAlerted = true
-
-        if (!this.isAlerted) {
-            this.enemy.transform.rotation = 0
-            return
-        }
-
-        // if the player is too far, the enemy loses alertness
-        if (distanceToPlayer > this.sightDistance * 2) {
-            this.isAlerted = false
-            return
-        }
-
-        this.enemy.transform.lookAt(playerpos)
-
-        if (distanceToPlayer <= this.attackDistance && !this.blocked && !this.isAttacking) {
-            this.isAttacking = true
-            this.startCoroutine(this.attack(this.player))
-        }
+        this.isAlerted = canSee
     }
 
     static anyEnemiesNearby(position, radius) {
@@ -132,10 +152,6 @@ class EnemyController extends Component {
         if (drops.length === 0) return
         instantiate(new ItemBagGameObject(), this.transform.position.clone())
             .getComponent(ItemBagController).init(drops)
-    }
-
-    onDamaged() {
-        this.isAlerted = true
     }
 
     onMouseOver() {
@@ -167,3 +183,75 @@ class EnemyController extends Component {
         this.isAttacking = false
     }
 }
+
+// BEHAVIOR TREE NODES BELOW
+class BT_FacePlayer extends BT_Task {
+    update(gameObject) {
+        if (!this.target || this.target.markForDestroy) return BehaviorTree.FAILED
+        gameObject.transform.lookAt(this.target.transform.worldPosition)
+        return BehaviorTree.SUCCEEDED
+    }
+}
+
+class BT_Attack extends BT_Task {
+    update(gameObject) {
+
+        if (!this.target || this.target.markForDestroy) return BehaviorTree.FAILED
+
+        const ai = gameObject.getComponent(EnemyController)
+        const movement = gameObject.getComponent(MovementComponent)
+        if (!ai) return BehaviorTree.FAILED
+
+
+        if (movement) {
+            movement.velocity.x = 0
+            movement.velocity.y = 0
+        }
+
+        if (ai.isAttacking) {
+            return BehaviorTree.RUNNING
+        }
+
+        ai.isAttacking = true
+        ai.startCoroutine(ai.attack(this.target))
+
+        return BehaviorTree.RUNNING
+    }
+}
+
+class BT_Chase extends BT_Task {
+    update(gameObject) {
+        if (!this.target || this.target.markForDestroy) return BehaviorTree.FAILED
+
+        const ai = gameObject.getComponent(EnemyController)
+        const movement = gameObject.getComponent(MovementComponent)
+
+        if (!ai || !movement) return BehaviorTree.FAILED
+
+        if (Vector2.distance(
+            gameObject.transform.position,
+            this.target.transform.worldPosition) <= ai.attackDistance) {
+            // set velocity to 0 to stop movement
+            movement.velocity.x = 0
+            movement.velocity.y = 0
+            return BehaviorTree.FAILED
+        }
+
+        // if time is running
+        if (Time.deltaTime > 0) {
+            movement.moveTowards(
+                this.target.transform.worldPosition,
+                ai.speed)
+        }
+        return BehaviorTree.RUNNING
+    }
+}
+
+class BT_Idle extends BT_Node {
+    update(gameObject) {
+        gameObject.transform.rotation = 0
+        return BehaviorTree.RUNNING
+    }
+}
+
+
