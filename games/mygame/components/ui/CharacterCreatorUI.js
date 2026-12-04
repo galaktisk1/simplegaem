@@ -2,6 +2,7 @@ class CharacterCreatorUI extends Component {
     attributes
     health
     mode = "create"
+    sheetPage = 0
     // attr index → same y as that primary; col 0|1 = left/right derived pair
     static DERIVED = [
         { i: 0, col: 0, label: "Damage:", key: "bonusDamage", fmt: true },
@@ -106,7 +107,7 @@ class CharacterCreatorUI extends Component {
                 })
             )
         }
-        
+
         // HINT TEXT
         // text that tells you what to do
         this.hint = this.buildText(
@@ -123,8 +124,13 @@ class CharacterCreatorUI extends Component {
             this.doneBtn = this.buildButton("Done", Vector2.bottomLeft, new Vector2(24, -20))
             this.nextBtn = this.buildButton("Next Page", Vector2.bottomRight, new Vector2(-24, -20))
             this.doneBtn.getComponent(UIButton).addListener(() => this.closeSheet())
-            // next: stub for now
+            this.nextBtn.getComponent(UIButton).addListener(() => this.nextSheetPage())
         }
+    }
+
+    nextSheetPage() {
+        this.sheetPage = this.sheetPage === 0 ? 1 : 0
+        this.nextBtn.getComponent(UIText).text = this.sheetPage === 0 ? "Next Page" : "Prev Page"
     }
 
     init(attributes, health, mode) {
@@ -210,7 +216,7 @@ class CharacterCreatorUI extends Component {
             if (minus) minus.getComponent(UIButton).interactable = this.canDecrease(name)
             if (plus) plus.getComponent(UIButton).interactable = this.canIncrease(name)
         })
-        
+
         // REROLL FUNCTIONALITY
         if (this.mode === "create" && Input.getKeyDown("KeyR")) {
             // rollCharacter adds its 4d6 onto bonusPoint
