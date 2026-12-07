@@ -6,6 +6,7 @@ class DungeonPopulatorComponent extends Component {
     populateDungeon(placed) {
         // store placed for later reference
         this.placed = placed
+        this.exit = undefined
         
         // calculate deepest
         const deepest = placed
@@ -32,7 +33,8 @@ class DungeonPopulatorComponent extends Component {
             Vector2.distance(toWorld(c), entrancePos) > Vector2.distance(toWorld(best), entrancePos) ? c : best)
 
         // spawn the exit at the selected cell
-        SceneManager.currentScene.instantiate(new ExitGameObject(), toWorld(cell), 0, new Vector2(70, 70))
+        const exit = SceneManager.currentScene.instantiate(new ExitGameObject(), toWorld(cell), 0, new Vector2(70, 70))
+        this.exit = { room: deepest, object: exit }
     }
 
     placeGate(placed, deepest) {
@@ -50,7 +52,7 @@ class DungeonPopulatorComponent extends Component {
         const hinge = vertical
             ? doorway.position.minus(new Vector2(0, half))
             : doorway.position.minus(new Vector2(half, 0))
-        SceneManager.currentScene.instantiate(new GateGameObject(), hinge, rotation)
+        this.gate = SceneManager.currentScene.instantiate(new GateGameObject(), hinge, rotation)
         return gated
     }
 
@@ -64,7 +66,8 @@ class DungeonPopulatorComponent extends Component {
         const keyCell = keyCells[this.random.nextInt(keyCells.length)]
         const keyPos = keyRoom.room.cellToWorld(keyRoom.origin, keyCell.position.x, keyCell.position.y)
 
-        SceneManager.currentScene.instantiate(new KeyGameObject(), keyPos.minus(new Vector2(20, 20)))
+        const key = SceneManager.currentScene.instantiate(new KeyGameObject(), keyPos.minus(new Vector2(20, 20)))
+        this.key = { room: keyRoom, object: key }
     }
 
 

@@ -55,6 +55,19 @@ class CastAction extends PlayerAction {
         this.closeMenu()
         if (this.spell.target === "caster") return this.resolve() 
         this.phase = "aim"
+        Time.timeScale = 0
+        // enter the aim mode here
+    }
+
+    aim(targetPosition) {
+        // resolve the spell with the chosen target position
+        this.targetPosition = targetPosition
+
+        // resume game
+        Time.timeScale = 1
+        
+        this.resolve()
+        
     }
 
     // open the spell menu

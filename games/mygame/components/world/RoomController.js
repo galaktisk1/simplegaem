@@ -11,16 +11,15 @@ class RoomController extends Component {
         // if there is an exit
         this.exit = GameObject.find("Exit")?.getComponent(ExitComponent)
         SceneManager.loadScene(GenericRoom, true)
+        if (this.dungeonPopulator) {
+            const { x, y } = GameObject.find("Player").transform.position
+            this.dungeonPopulator.entrancePosition = { x, y }
+        }
     }
 
     update() {
         if (this.exit && this.exit.beenDoneExited) {
-            // back and forth room1 to room2
-            if (SceneManager.currentScene instanceof Room1) {
-                SceneManager.nextScene = Room2
-            } else {
-                SceneManager.nextScene = Room1
-            }
+            SceneManager.nextScene = Room1
         }
     }
 }

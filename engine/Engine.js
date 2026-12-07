@@ -104,4 +104,9 @@ class Engine {
         const viewportHeight = Engine.canvas.height - Engine.letterBoxingHeight
         return Math.max(viewportHeight, 1) / Engine.uiReferenceHeight
     }
+
+    static get isPaused() {
+        if (Time.timeScale === 0) return true
+        return false
+    }
 }

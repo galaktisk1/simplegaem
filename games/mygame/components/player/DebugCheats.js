@@ -19,10 +19,10 @@ class DebugCheats extends Component {
     }
 
     static spawnEnemy(name) {
-        const def = EnemyDefinitions[name] 
+        const def = EnemyDefinitions[name]
         const player = GameObject.find("Player")
         if (!def || !player) return
-        
+
         const pos = player.transform.position.plus(new Vector2(100, 0))
         const enemy = SceneManager.currentScene.instantiate(
             new EnemyGameObject(), pos
@@ -36,5 +36,24 @@ class DebugCheats extends Component {
             itemDef: generateWeapon(),
             amount: 1,
         })
+    }
+
+    static getPlacedRooms() {
+        return GameObject.find("DungeonBuilder")
+            ?.getComponent(DungeonPopulatorComponent)
+            ?.placed
+    }
+
+    static rooms() {
+        const placed = this.getPlacedRooms()
+        if (!placed) return
+
+        console.table(placed.map(room => ({
+            template: room.template,
+            gridOrigin: room.gridOrigin,
+            depth: room.depth,
+            parent: room.parent,
+            connector: room.isConnector ?? room.connector,
+        })))
     }
 }

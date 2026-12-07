@@ -470,7 +470,7 @@ class CharacterCreatorUI extends Component {
                 GameSession.playerattributes = this.attributes.save()
                 GameSession.playermaxhealth = this.health.maxHealth
                 GameSession.playerhealth = this.health.maxHealth
-                SceneManager.loadScene(TestRoom)
+                SceneManager.loadScene(Room1)
             } else if (this.mode === "levelUp") {
                 this.closeSheet()
             }
