@@ -1,5 +1,5 @@
 class Debug {
-    static enabled = true
+    static enabled = false
     static commands = []
 
     static drawLine(a, b, color = 'red', duration = 0) {
