@@ -16,4 +16,7 @@ class Settings {
         // characters can collide with nothing specific (or themselves)
         // ["characters"]
     ]
+    static aspectRatio = 4 / 3
+    static uiReferenceHeight = 720
+    static cameraWidthInWorldSpace = 1200
 }

@@ -34,8 +34,8 @@ class CharacterCreatorUI extends Component {
         const plusX = 165
         const row0 = 160
         const attrStep = 28
-        const styleATTR = { font: "20px Arial", color: gold }
-        const styleVALUE = { font: "20px Arial", color: white }
+        const styleATTR = { fontSize: 20, color: gold }
+        const styleVALUE = { fontSize: 20, color: white }
 
         // get the attributes on screen with their buttons
         this.rows = Attributes.NAMES.map((name, i) => {
@@ -71,8 +71,8 @@ class CharacterCreatorUI extends Component {
 
         const dLabelX = [220, 360]
         const dValueX = [300, 440]
-        const styleL = { font: "16px Arial", color: gold }
-        const styleV = { font: "16px Arial", color: white }
+        const styleL = { fontSize: 16, color: gold }
+        const styleV = { fontSize: 16, color: white }
 
         this.derivedRows = CharacterCreatorUI.DERIVED.map(({ i, col, label }) => {
             const y = row0 + i * attrStep + 8
@@ -85,11 +85,11 @@ class CharacterCreatorUI extends Component {
         const bonusY = row0 + 8 * attrStep + 20
         this.pointsText = this.buildText("", Vector2.topLeft, new Vector2(leftX, bonusY), {
             ...styleATTR,
-            font: "bold 20px Arial",
+            fontSize: 20,
         })
 
         this.classText = this.buildText("", Vector2.topLeft, new Vector2(leftX, 24), {
-            font: "20px Arial",
+            fontSize: 20,
         })
         
         if (this.mode === "create") {
@@ -110,7 +110,7 @@ class CharacterCreatorUI extends Component {
         this.title = this.buildText(
             this.mode === "sheet" ? "Character Sheet" : this.mode === "levelUp" ? "Level Up!" : "Character Creator",
             Vector2.topLeft, new Vector2(leftX, 48),
-            { font: "16px Arial" }
+            { fontSize: 16 }
         )
 
         // VITAL STATS ROWS
@@ -118,8 +118,8 @@ class CharacterCreatorUI extends Component {
         const vitalLabels = 4
         for (let i = 0; i < vitalLabels; i++) {
             this.vitalRows.push(
-                this.buildText("", Vector2.bottomLeft, new Vector2(leftX, -80 + i * 22), {
-                    font: "16px Arial",
+                this.buildText("", Vector2.bottomLeft, new Vector2(leftX, -100 + i * 22), {
+                    fontSize: 16,
                 })
             )
         }
@@ -131,7 +131,7 @@ class CharacterCreatorUI extends Component {
                 ? "Press Enter once all bonus points are spent"
                 : "Enter when bonus is 0 — R to reroll",
             Vector2.bottomRight, new Vector2(-leftX, -20),
-            { font: "14px Arial", horizontal: "right" }
+            { fontSize: 14, horizontal: "right" }
         )
 
         // CHARACTER SHEET MODE
@@ -253,7 +253,7 @@ class CharacterCreatorUI extends Component {
                 "", Vector2.topLeft, new Vector2(24, 100 + i * 28)
             )
             go.getComponent(RectTransform).sizeDelta = new Vector2(280, 24)
-            go.getComponent(UIText).font = "16px Arial"
+            go.getComponent(UIText).fontSize = 16
 
             const row = { gameObject: go, item: null }
 
@@ -312,7 +312,7 @@ class CharacterCreatorUI extends Component {
                 "",
                 Vector2.topLeft,
                 new Vector2(24, 380 + i * 24),
-                { font: "16px Arial", color: Color.white }
+                { fontSize: 16, color: Color.white }
             )
         )
 

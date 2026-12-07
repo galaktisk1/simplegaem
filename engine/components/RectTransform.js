@@ -42,14 +42,15 @@ class RectTransform extends Transform {
 
     get parentRect() {
         if (this.parent instanceof RectTransform) {
-            return this.parent.rect;
+            return this.parent.rect
         }
+
         return new Rect(
-            Engine.letterBoxingWidth / 2,
-            Engine.letterBoxingHeight / 2,
-            Engine.canvas.width - Engine.letterBoxingWidth,
-            Engine.canvas.height - Engine.letterBoxingHeight
-        );
+            0,
+            0,
+            (Engine.canvas.width - Engine.letterBoxingWidth) / Engine.uiScale,
+            (Engine.canvas.height - Engine.letterBoxingHeight) / Engine.uiScale
+        )
     }
 
     get rect() {
@@ -97,6 +98,15 @@ class RectTransform extends Transform {
     getLocalMatrix() {
         let layout = this.calculateLayout()
         let matrix = new DOMMatrix()
+        
+        if (!this.parent) {
+            matrix.translateSelf(
+                Engine.letterBoxingWidth / 2,
+                Engine.letterBoxingHeight / 2
+            )
+            matrix.scaleSelf(Engine.uiScale, Engine.uiScale)
+        }
+
         matrix.translateSelf(layout.pivotX, layout.pivotY)
         matrix.rotateSelf(this.rotation * 180 / Math.PI)
         matrix.scaleSelf(this.scale.x, this.scale.y)
@@ -150,7 +160,7 @@ class RectTransform extends Transform {
         this.anchoredPosition = positionCopy
     }
 
-    /** @param {RectTransform.axis} axis @param {number} size */
+    /** @param {0|1} axis @param {number} size */
     setSizeWithCurrentAnchors(axis, size) {
         const parent = this.parentRect
         const parentSize = axis === RectTransform.axis.horizontal

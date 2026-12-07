@@ -46,7 +46,7 @@ class HUDController extends Component {
         rect.anchoredPosition = new Vector2(20, 20)
 
         this.floorText = floorLabel.getComponent(UIText)
-        this.floorText.font = "20px Arial"
+        this.floorText.fontSize = 20
         this.floorText.color = Color.white
         this.floorText.text = `Floor ${GameSession.floor}`
     }

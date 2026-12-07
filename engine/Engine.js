@@ -5,6 +5,7 @@ class Engine {
     static collisionLayers = []
     static aspectRatio
     static cameraWidthInWorldSpace
+    static uiReferenceHeight
     static letterBoxingWidth = 0
     static letterBoxingHeight = 0
     static lastTimeStep
@@ -28,6 +29,7 @@ class Engine {
             Engine.layers = settings.layers
             Engine.aspectRatio = settings.aspectRatio
             Engine.cameraWidthInWorldSpace = settings.cameraWidthInWorldSpace
+            Engine.uiReferenceHeight = settings.uiReferenceHeight
             if (settings.collisionLayers) {
                 Engine.collisionLayers = settings.collisionLayers
             }
@@ -94,5 +96,12 @@ class Engine {
                 Engine.letterBoxingWidth = Engine.canvas.width - maxWidth
             }
         }
+    }
+
+    static get uiScale() {
+        if (!Engine.uiReferenceHeight) return 1
+
+        const viewportHeight = Engine.canvas.height - Engine.letterBoxingHeight
+        return Math.max(viewportHeight, 1) / Engine.uiReferenceHeight
     }
 }
