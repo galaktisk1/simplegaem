@@ -1,6 +1,7 @@
 class PlayerPersistence extends Component {
     awake() {
         this.player = this.gameObject
+        this.inventory = this.player.getComponent(Inventory)
         this.health = this.player.getComponent(Health)
         this.attributes = this.player.getComponent(Attributes)
     }
@@ -23,5 +24,6 @@ class PlayerPersistence extends Component {
         GameSession.playerhealth = this.health.currentHealth
         GameSession.playermaxhealth = this.health.maxHealth
         GameSession.playerattributes = this.attributes.save()
+        GameSession.equippedWeapon = this.inventory.equippedWeapon
     }
 }

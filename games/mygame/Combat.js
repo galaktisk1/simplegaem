@@ -1,10 +1,11 @@
 class Combat {
     // source : https://github.com/afritz1/OpenTESArena/wiki/Combat.
-    static rollToHit(attacker, defender) {
+    static rollToHit(attacker, defender, weaponHitBonus = 0) {
         const chance1 = 128
             + Math.trunc((attacker.level - defender.level) * 5 * 256 / 100)
             + (attacker.luckBonus - defender.luckBonus)
             + (attacker.attackBonus - defender.attackBonus)
+            + Math.trunc(weaponHitBonus * 5 * 256 / 100)
         // more here if i had racial bonuses and armor stats
         
         // chance 2 is always the minimum chance to hit,

@@ -23,13 +23,19 @@ class Attributes extends Component {
     static NAMES = ["strength", "intelligence", "willpower", "agility", "speed", "endurance", "personality", "luck"]
 
     awake() {
-        if (this.characterClass) {
-            let xp = this.characterClass.experienceStart
-            this.levelsXp = [xp]
-            for (let level = 3; level <= 20; level++) {
-                xp = Math.floor(xp * (level <= 9 ? 1.875 : 1.5))
-                this.levelsXp.push(xp)
-            }
+        this.refreshExperienceTable()
+    }
+
+    refreshExperienceTable() {
+        this.levelsXp = []
+        if (!this.characterClass) return
+
+        let xp = this.characterClass.experienceStart
+        this.levelsXp = [xp]
+
+        for (let level = 3; level <= 20; level++) {
+            xp = Math.floor(xp * (level <= 9 ? 1.875 : 1.5))
+            this.levelsXp.push(xp)
         }
     }
 
@@ -62,6 +68,7 @@ class Attributes extends Component {
     // returns a plain object containing the current state of this component
     save() {
         const data = {
+            characterClass: this.characterClass,
             level: this.level,
             currentExperience: this.currentExperience,
             bonusPoints: this.bonusPoints,
@@ -78,6 +85,7 @@ class Attributes extends Component {
     // this is just Object.assign(this, data), the same thing addComponent does.
     load(data) {
         Object.assign(this, data)
+        this.refreshExperienceTable()
     }
 
 

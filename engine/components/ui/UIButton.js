@@ -11,9 +11,14 @@ class UIButton extends Component {
     disabledColor = Color.from32(200, 200, 200, 128)
     
     onClick = []
+    onRightClick = []
+    isRightPressed = false
 
     addListener(listener) {
         this.onClick.push(listener)
+    }
+    addRightListener(listener) {
+        this.onRightClick.push(listener)
     }
 
     isMouseOver() {
@@ -35,7 +40,7 @@ class UIButton extends Component {
         }
         const hovered = this.isMouseOver()
         
-        // press starts
+        // left press starts
         if (hovered && Input.getMouseButtonDown(0)) {
             this.isPressed = true
         }
@@ -47,6 +52,19 @@ class UIButton extends Component {
                 this.onClick.forEach(listener => listener())
             }
             this.isPressed = false
+        }
+
+        // right press starts
+        if (hovered && Input.getMouseButtonDown(2)) {
+            this.isRightPressed = true
+        }
+
+        // right press ends
+        if (Input.getMouseButtonUp(2)) {
+            if (this.isRightPressed && hovered) {
+                this.onRightClick.forEach(listener => listener())
+            }
+            this.isRightPressed = false
         }
 
         // set tint based on state

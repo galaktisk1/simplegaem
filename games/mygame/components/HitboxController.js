@@ -28,7 +28,11 @@ class HitboxController extends Component {
         
         const attackerAttributes = this.attacker.getComponent(Attributes)
         const defenderAttributes = other.getComponent(Attributes)
-        if (!Combat.rollToHit(attackerAttributes, defenderAttributes)) {
+        if (!Combat.rollToHit(
+            attackerAttributes,
+            defenderAttributes,
+            this.weapon.hitBonus ?? 0
+        )) {
             this.popUpManager.showPopup("Miss", other, "grey")
             return
         }

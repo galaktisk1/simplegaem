@@ -2,7 +2,7 @@ class UIText extends Component {
     static requires = [RectTransform]
 
     text = ""
-    color = Color.black
+    color = Color.white
     font = "20px Arial"
     // top left default alignment
     horizontal = "left" // "left", "center", "right"

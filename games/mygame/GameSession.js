@@ -2,6 +2,7 @@ class GameSession {
     // for game specific state, reset on new game/session start
     static gold = 0
     static playerinventory = []
+    static equippedWeapon = null
     static playerhealth
     static playermaxhealth
     static playerattributes = null

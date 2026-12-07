@@ -1,16 +1,3 @@
-// https://github.com/afritz1/OpenTESArena/wiki/Movement has a movement example:
-/**
- * dist <- speed
-    if backward then dist <- dist / 2
-    if pc.swimming and not pc.inBoat then
-    if pc.race == ARGONIAN then dist <- dist / 2 else dist <- dist / 4
-    endif
-    pc.move(<corresponding angle>, dist * speedMod)
-    endif
-*/
-// im thinking of how i could use this later for more complex movement
-
-
 class PlayerController extends Component {
     baseMoveSpeed = 4 * 60
     /** @type {PlayerAction | null} */
@@ -21,6 +8,19 @@ class PlayerController extends Component {
     safeRestDistance = 700 // example value, adjust as needed
 
     fatigueLossPerMinute = 0.067 // OpenTESArena tickPlayerStamina
+
+
+    unarmedWeapon = {
+        name: "fists",
+        damageMin: 1,
+        damageMax: 2,
+        hitBonus: 0,
+    }
+
+    get weapon() {
+        return this.inventory?.equippedWeapon?.itemDef ?? this.unarmedWeapon
+    }
+
     awake() {
         // declare components and references ill need later
         this.player = this.gameObject
@@ -28,7 +28,6 @@ class PlayerController extends Component {
         this.health = this.gameObject.getComponent(Health)
         this.attributes = this.gameObject.getComponent(Attributes)
         this.inventory = this.gameObject.getComponent(Inventory)
-        this.weapon = { name: "fists", damageMin: 1, damageMax: 2 }
         this.input = this.gameObject.getComponent(PlayerInput)
     }
 
@@ -39,6 +38,11 @@ class PlayerController extends Component {
 
         // health and inv global set up
         this.inventory.inventory = GameSession.playerinventory
+
+        this.inventory.equippedWeapon =
+            this.inventory.getInventory().includes(GameSession.equippedWeapon)
+                ? GameSession.equippedWeapon
+                : null
 
         instantiate(new LanternGameObject(), Vector2.left.scaled(62))
 
@@ -102,24 +106,13 @@ class PlayerController extends Component {
     fists = [new Vector2(-44, -84), new Vector2(20, -84)]
 
     draw(ctx) {
-        // weapon persistence drawing on the player
-        if (this.weapon.type?.name == "dagger"
-            || this.weapon.type?.name == "shortsword"
-            || this.weapon.type?.name == "wakizashi") {
-            //shorter sword drawing logic here
-        }
 
-        if (this.weapon.type?.name == "broadsword"
-            || this.weapon.type?.name == "saber"
-            || this.weapon.type?.name == "katana"
-            || this.weapon.type?.name == "longsword") {
-            //longer sword drawing logic here
-        }
+        const type = this.weapon.type?.name
+        const isShort = ["dagger", "shortsword", "wakizashi"].includes(type)
+        const isLong = ["broadsword", "saber", "katana", "longsword"].includes(type)
+        const isMace = type === "mace"
 
-        if (this.weapon.type?.name == "mace") {
-            // sword with bulb at the end drawing logic here
-        }
-
+        // draw fists if the player is unarmed
         if (this.weapon?.name == "fists") {
             ctx.fillStyle = "#d6a57a"
             for (const fist of this.fists) {
@@ -127,6 +120,40 @@ class PlayerController extends Component {
             }
             return
         }
+
+        if (!isShort && !isLong && !isMace) return
+
+        const length = isShort ? 35 : isLong ? 65 : 45
+        const width = 10
+
+        ctx.save()
+
+        // attack anim
+        const attacking = this.actions && this.action === this.actions.attack
+        const progress = attacking
+            ? Math.min(1, this.actionTimer / this.actions.attack.swingTime)
+            : 0
+        const thrust = Math.sin(progress * Math.PI) * 40
+
+        ctx.translate(32, -65 - thrust)
+
+        ctx.fillStyle = "grey"
+        ctx.beginPath()
+        ctx.moveTo(-width / 2, 0)
+        ctx.lineTo(-width / 2, -length)
+        ctx.lineTo(0, -length - 10)
+        ctx.lineTo(width / 2, -length)
+        ctx.lineTo(width / 2, 0)
+        ctx.closePath()
+        ctx.fill()
+
+        if (isMace) {
+            ctx.fillRect(-12, -length - 15, 24, 24)
+        }
+
+        ctx.restore()
+
+        
     }
 
     // sets the current action for the player, exiting the previous one if necessary

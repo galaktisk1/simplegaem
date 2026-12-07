@@ -2,6 +2,7 @@ class Inventory extends Component {
     constructor() {
         super()
         this.inventory = []
+        this.equippedWeapon = null
     }
     
     addItem(item, amount) {

@@ -91,6 +91,22 @@ class CharacterCreatorUI extends Component {
         this.classText = this.buildText("", Vector2.topLeft, new Vector2(leftX, 24), {
             font: "20px Arial",
         })
+        
+        if (this.mode === "create") {
+            this.classUp = this.buildButton(
+                "^", Vector2.topLeft, new Vector2(180, 20)
+            )
+            this.classDown = this.buildButton(
+                "v", Vector2.topLeft, new Vector2(216, 20)
+            )
+
+            this.classUp.getComponent(UIButton)
+                .addListener(() => this.cycleClass(-1))
+
+            this.classDown.getComponent(UIButton)
+                .addListener(() => this.cycleClass(1))
+        }
+
         this.title = this.buildText(
             this.mode === "sheet" ? "Character Sheet" : this.mode === "levelUp" ? "Level Up!" : "Character Creator",
             Vector2.topLeft, new Vector2(leftX, 48),
@@ -126,11 +142,60 @@ class CharacterCreatorUI extends Component {
             this.doneBtn.getComponent(UIButton).addListener(() => this.closeSheet())
             this.nextBtn.getComponent(UIButton).addListener(() => this.nextSheetPage())
         }
+
+        // BUILD INVENTORY 
+        this.buildInventory()
+        this.toggleVisuals(this.sheetPage === 0)
+    }
+
+    toggleVisuals(showStats) {
+        this.rows.forEach((row) => {
+            row.text.getComponent(UIText).enabled = showStats
+            row.value.getComponent(UIText).enabled = showStats
+        })
+
+        this.refreshInventory()
+
+        this.derivedRows.forEach((row) => {
+            row.label.getComponent(UIText).enabled = showStats
+            row.value.getComponent(UIText).enabled = showStats
+        })
+
+        this.pointsText.getComponent(UIText).enabled = showStats
+
+        this.vitalRows.forEach((row) => {
+            row.getComponent(UIText).enabled = showStats
+        })
+
+        if (this.mode === "sheet") {
+            this.title.getComponent(UIText).text =
+                showStats ? "Character Sheet" : "Inventory"
+
+            this.hint.getComponent(UIText).enabled = false
+        }
     }
 
     nextSheetPage() {
         this.sheetPage = this.sheetPage === 0 ? 1 : 0
+        const showStats = this.sheetPage === 0
         this.nextBtn.getComponent(UIText).text = this.sheetPage === 0 ? "Next Page" : "Prev Page"
+
+
+        this.toggleVisuals(showStats)
+    }
+
+    closeSheet() {
+        this.panel.destroy()
+        this.gameObject.destroy()
+        Time.timeScale = 1
+    }
+
+    canIncrease(name) {
+        return this.attributes.bonusPoints > 0 && this.attributes[name] < 100
+    }
+
+    canDecrease(name) {
+        return this.attributes[name] > this.rolled[name]
     }
 
     init(attributes, health, mode) {
@@ -174,6 +239,178 @@ class CharacterCreatorUI extends Component {
         rect.anchoredPosition = position
         return buttonGO
     }
+
+    buildInventory() {
+        this.inventoryRows = []
+        if (this.mode !== "sheet") return
+
+        this.inventory = this.attributes.gameObject.getComponent(Inventory)
+        this.inventoryScroll = 0
+        this.selectedItem = null
+
+        for (let i = 0; i < 8; i++) {
+            const go = this.buildButton(
+                "", Vector2.topLeft, new Vector2(24, 100 + i * 28)
+            )
+            go.getComponent(RectTransform).sizeDelta = new Vector2(280, 24)
+            go.getComponent(UIText).font = "16px Arial"
+
+            const row = { gameObject: go, item: null }
+
+            go.getComponent(UIButton).addListener(() => {
+                if (!row.item) return
+
+                const def = row.item.itemDef
+                if (def.damageMin == null || def.damageMax == null) return
+
+                this.inventory.equippedWeapon =
+                    this.inventory.equippedWeapon === row.item
+                        ? null
+                        : row.item
+
+                this.refreshInventory()
+            })
+
+            go.getComponent(UIButton).addRightListener(() => {
+                if (!row.item) return
+
+                this.selectedItem = row.item
+                this.refreshInventory()
+            })
+
+            this.inventoryRows.push(row)
+        }
+
+        // build inventory scroll buttons
+        this.inventoryUp = this.buildButton(
+            "Up", Vector2.topLeft, new Vector2(24, 332)
+        )
+        this.inventoryDown = this.buildButton(
+            "Down", Vector2.topLeft, new Vector2(104, 332)
+        )
+
+        // set size for inventory scroll buttons
+        for (const go of [this.inventoryUp, this.inventoryDown]) {
+            go.getComponent(RectTransform).sizeDelta = new Vector2(72, 28)
+        }
+
+        // scroll inventory up
+        this.inventoryUp.getComponent(UIButton).addListener(() => {
+            this.inventoryScroll--
+            this.refreshInventory()
+        })
+
+        // scroll inventory down
+        this.inventoryDown.getComponent(UIButton).addListener(() => {
+            this.inventoryScroll++
+            this.refreshInventory()
+        })
+
+        // setup item detail rows
+        this.itemDetailRows = [0, 1, 2].map(i =>
+            this.buildText(
+                "",
+                Vector2.topLeft,
+                new Vector2(24, 380 + i * 24),
+                { font: "16px Arial", color: Color.white }
+            )
+        )
+
+        this.refreshInventory()
+    }
+
+
+    refreshInventory() {
+        if (this.mode !== "sheet") return
+
+        const items = this.inventory?.getInventory() ?? []
+        const maxScroll = Math.max(0, items.length - this.inventoryRows.length)
+        this.inventoryScroll = Math.max(
+            0, Math.min(this.inventoryScroll, maxScroll)
+        )
+
+        if (!items.includes(this.selectedItem)) this.selectedItem = null
+
+        const visible = this.sheetPage === 1
+
+        const setVisible = (go, show) => {
+            go.getComponent(UIText).enabled = show
+            go.getComponent(UIImage).enabled = show
+
+            const button = go.getComponent(UIButton)
+            button.enabled = show
+            if (!show) button.isPressed = false
+            if (!show) button.isRightPressed = false
+        }
+
+        this.inventoryRows.forEach((row, i) => {
+            row.item = items[this.inventoryScroll + i] ?? null
+            const go = row.gameObject
+            setVisible(go, visible && row.item !== null)
+
+            if (!row.item) return
+
+            const { itemDef, amount } = row.item
+            go.getComponent(UIText).text =
+                amount > 1 ? `${itemDef.name} x${amount}` : itemDef.name
+
+            go.getComponent(UIImage).color = Color.from32(40, 40, 40)
+
+            go.getComponent(UIText).color =
+                row.item === this.inventory.equippedWeapon
+                    ? Color.yellow
+                    : Color.white
+        })
+
+        setVisible(this.inventoryUp, visible)
+        setVisible(this.inventoryDown, visible)
+        
+        // cant scroll up if at the top, cant scroll down if at the bottom
+        this.inventoryUp.getComponent(UIButton).interactable =
+            this.inventoryScroll > 0
+        this.inventoryDown.getComponent(UIButton).interactable =
+            this.inventoryScroll < maxScroll
+        
+        
+        // show item details in the item detail rows 
+        const def = this.selectedItem?.itemDef
+        const isWeapon = def?.damageMin != null && def?.damageMax != null
+        const hitBonus = def?.hitBonus ?? 0
+
+        const details = [
+            def?.name ?? "Right-click an item to inspect",
+            isWeapon ? `Damage: ${def.damageMin}–${def.damageMax}` : "",
+            isWeapon
+                ? `To hit: ${hitBonus >= 0 ? "+" : ""}${hitBonus}`
+                : "",
+        ]
+
+        this.itemDetailRows.forEach((go, i) => {
+            const text = go.getComponent(UIText)
+            text.text = details[i]
+            text.enabled = visible
+        })
+    }
+
+    cycleClass(direction) {
+        if (this.mode !== "create") return
+
+        const classes = [
+            ClassDefinitions.warrior,
+            ClassDefinitions.mage,
+            ClassDefinitions.thief,
+        ]
+
+        const current = classes.indexOf(this.attributes.characterClass)
+        const next = (current + direction + classes.length) % classes.length
+
+        this.attributes.characterClass = classes[next]
+        this.attributes.refreshExperienceTable()
+        this.attributes.bonusPoints = 0
+        this.attributes.rollCharacter()
+        this.rolled = this.attributes.save()
+    }
+
 
     update() {
         // update values
@@ -240,17 +477,5 @@ class CharacterCreatorUI extends Component {
         }
     }
 
-    closeSheet() {
-        this.panel.destroy()
-        this.gameObject.destroy()
-        Time.timeScale = 1
-    }
 
-    canIncrease(name) {
-        return this.attributes.bonusPoints > 0 && this.attributes[name] < 100
-    }
-
-    canDecrease(name) {
-        return this.attributes[name] > this.rolled[name]
-    }
 }
