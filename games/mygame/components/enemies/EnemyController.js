@@ -3,7 +3,7 @@ class EnemyController extends Component {
     attackDistance = 135
     sightDistance = 700
     isAttacking = false
-    isAlerted = false
+    canSeePlayer = false
     definition
 
 
@@ -63,7 +63,7 @@ class EnemyController extends Component {
             // #1 branch: check if the enemy is alerted
             new BT_Decorator(
                 // CONDITION: get that the enemy is alerted
-                (go) => go.getComponent(EnemyController).isAlerted,
+                (go) => go.getComponent(EnemyController).canSeePlayer,
 
                 // CONDITION PASS: if alerted, perform the following parallel actions,
                 // CONDITION FAIL: go back out
@@ -108,20 +108,13 @@ class EnemyController extends Component {
         this.attributes.currentExperience = this.definition.experiencePerHealth * rolledHealth + this.definition.experienceBase
     }
 
-    fixedUpdate() {
-        const velocity = this.movement.velocity
-        // only zero velocity if the enemy is not alerted, 
-        // so its outside of BT_Chase
-        if (!this.isAlerted) {
-            velocity.x = 0
-            velocity.y = 0
-        }
-    }
-
     update() {
         if (Time.timeScale === 0) return
         const enemypos = this.enemy.transform.position
-        if (!this.player || this.player.markForDestroy) return
+        if (!this.player || this.player.markForDestroy) {
+            this.canSeePlayer = false
+            return
+        }
         const playerpos = this.player.transform.position
 
         // debug the sight line to the player
@@ -130,11 +123,11 @@ class EnemyController extends Component {
         const directionToPlayer = playerpos.minus(enemypos)
         const distanceToPlayer = directionToPlayer.magnitude
 
-        if (distanceToPlayer < this.sightDistance)
+        if (distanceToPlayer <= this.sightDistance)
             this.blocked = Raycast.isBlocked(enemypos, playerpos)
 
         const canSee = distanceToPlayer <= this.sightDistance && !this.blocked
-        this.isAlerted = canSee
+        this.canSeePlayer = canSee
     }
 
     static anyEnemiesNearby(position, radius) {
@@ -249,6 +242,15 @@ class BT_Chase extends BT_Task {
 
 class BT_Idle extends BT_Node {
     update(gameObject) {
+        const movement = gameObject.getComponent(MovementComponent)
+        const ai = gameObject.getComponent(EnemyController)
+        const velocity = movement.velocity
+        // only zero velocity if the enemy is not alerted, 
+        // so its outside of BT_Chase
+        if (!ai.canSeePlayer) {
+            velocity.x = 0
+            velocity.y = 0
+        }
         gameObject.transform.rotation = 0
         return BehaviorTree.RUNNING
     }

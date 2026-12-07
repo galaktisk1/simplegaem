@@ -8,6 +8,7 @@ class BehaviorTree extends Component {
     root
 
     update() {
+        if (Time.timeScale === 0) return
         this.root.update(this.gameObject)
     }
 
