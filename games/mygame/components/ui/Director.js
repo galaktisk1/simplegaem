@@ -4,11 +4,11 @@ class Director extends Component {
     // or anything else that needs to be consistent throughout the game
     // this could hold spawning enemies within the dungeon
     // essentially, this acts as a global manager for game-wide behaviors
-    
+
     encounterChancePerMinute = 5 // exploring
     encounterChancePerHour = 25 // resting
-    spawnMargin = 50
-    maxEncounterDistance = 1300
+    minEncounterDistance = 300
+    maxEncounterDistance = 600
 
 
     start() {
@@ -17,7 +17,6 @@ class Director extends Component {
         if (!this.player) return
         this.playerHealth = this.player?.getComponent(Health)
         this.playerController = this.player?.getComponent(PlayerController)
-        this.vision = GameObject.find("Vision")?.getComponent(VisionComponent)
     }
 
     update() {
@@ -37,39 +36,38 @@ class Director extends Component {
 
         // is player resting?
         const isResting = this.playerController.action?.encountersHourly
-        // check if the action state has the flag encountersHourly
-        if (isResting) {
-            // handle hourly encounters while resting
-            const rolls = isResting ? GameClock.hoursPassed : GameClock.minutesPassed
-            const chance = isResting ? this.encounterChancePerHour : this.encounterChancePerMinute
-            // if there are any enemies nearby, skip the encounter
-            if (EnemyController.anyEnemiesNearby(this.player.transform.position, this.playerController.safeRestDistance)) {
-                return
-            }
-            for (let i = 0; i < rolls; i++) {
-                if (GameSession.randomE.nextInt(100) < chance) {
-                    this.spawnEncounter()
-                }
-            }
+        const rolls = isResting ? GameClock.hoursPassed : GameClock.minutesPassed
+        const chance = this.getEncounterChance(isResting)
+
+        this.doEncounter(rolls, chance)
+    }
+
+    doEncounter(rolls, chance) {
+        if (EnemyController.anyEnemiesNearby(this.player.transform.position, this.playerController.safeRestDistance)) {
+            return
         }
-        else {
-            // for encounters outside of resting
-            const rolls = GameClock.minutesPassed
-            const chance = this.encounterChancePerMinute
-            for (let i = 0; i < rolls; i++) {
-                if (GameSession.randomE.nextInt(100) < chance) {
-                    this.spawnEncounter()
-                }
+        for (let i = 0; i < rolls; i++) {
+            if (GameSession.randomE.nextInt(100) < chance) {
+                const spawned = this.spawnEncounter(this.pickEncounter())
+                if (spawned > 0) break
             }
         }
     }
 
-    spawnEncounter() {
+    getEncounterChance(isResting) {
+        const depth = Math.max(0, GameSession.floor ?? 0)
+
+        return isResting
+            ? Math.min(30, 15 + depth * 3)
+            : Math.min(6, 2 + depth)
+    }
+
+    spawnEncounter(encounter) {
         // get candidates for rooms
         const placed = GameObject.find("DungeonBuilder")
             ?.getComponent(DungeonPopulatorComponent)
             ?.placed
-        if (!placed) return
+        if (!placed) return 0
         const candidates = []
         for (const p of placed) {
             const cells = p.room.getFloorCells()
@@ -79,31 +77,36 @@ class Director extends Component {
             }
         }
         const playerPosition = this.player.transform.position
-        const minDistance = (this.vision?.radius ?? 750) + this.spawnMargin
         const fair = candidates.filter(position => {
             const distance = Vector2.distance(position, playerPosition)
-            const blocked = Raycast.isBlocked(playerPosition, position)
-            return !blocked && distance > minDistance && distance < (this.maxEncounterDistance ?? 1300)
+            return distance >= this.minEncounterDistance
+                && distance <= this.maxEncounterDistance
         })
-        if (fair.length == 0) return
-        const spot = fair[GameSession.randomE.nextInt(fair.length)]
-        const enemy = SceneManager.currentScene.instantiate(new EnemyGameObject(), spot)
-        const controller = enemy.getComponent(EnemyController)
-        // debug initialize rat for now
-        
-        const def = this.pickEncounterDef()
-        console.log(`Spawning ${def.name} encounter at`, spot)
-        controller.init(def)
-        controller.isAlerted = true
-        this.playerController.msgmanager.showMessage(`You encounter a ${def.name}!`)
-        
-        controller.isAlerted = true
+        if (fair.length == 0) return 0
+
+        const { def: definition, count } = encounter
+        let spawned = 0
+
+        for (let i = 0; i < count && fair.length > 0; i++) {
+            const index = GameSession.randomE.nextInt(fair.length)
+            const spot = fair.splice(index, 1)[0]
+
+            const enemy = SceneManager.currentScene.instantiate(
+                new EnemyGameObject(), spot
+            )
+            enemy.getComponent(EnemyController).init(definition)
+            spawned++
+        }
+
+        return spawned
     }
+
     
-    pickEncounterDef() {
+
+    pickEncounter() {
         const playerLevel = this.player.getComponent(Attributes)?.level ?? 1
         const floor = GameSession.floor ?? 0
-        
+
         const target = Math.max(1, playerLevel + Math.floor(floor / 2))
 
         const pool = {}
@@ -115,7 +118,13 @@ class Director extends Component {
         }
         // fallback, if the pool got NOTHING, use all enemy definitions
         const table = Object.keys(pool).length ? pool : EnemyDefinitions
-        return GameSession.randomE.nextWeighted(table)
+        const def = GameSession.randomE.nextWeighted(table)
+
+        return {
+            def,
+            // rat test for multiple spawns
+            count: def === EnemyDefinitions.rat ? 3 : 1,
+        }
     }
 
     *restartGame() {
@@ -125,6 +134,7 @@ class Director extends Component {
         GameSession.floor = 0
         GameSession.playerattributes = null
         GameSession.playermaxhealth = undefined
+        GameSession.equippedWeapon = null
         GameClock.totalSeconds = 8 * 60 * 60
         GameClock.speed = 1
         SceneManager.loadScene(CharacterCreator)
