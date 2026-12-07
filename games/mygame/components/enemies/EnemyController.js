@@ -60,13 +60,13 @@ class EnemyController extends Component {
         const bT = new BehaviorTree()
 
         bT.root = new BT_Selector([
-            // #1 branch: check if the enemy is alerted
+            // #1 branch: 
             new BT_Decorator(
-                // CONDITION: get that the enemy is alerted
+                // CONDITION: get that the enemy can see the player
                 (go) => go.getComponent(EnemyController).canSeePlayer,
 
-                // CONDITION PASS: if alerted, perform the following parallel actions,
-                // CONDITION FAIL: go back out
+                // CONDITION PASS: if can see the player, perform the following parallel actions,
+                // CONDITION FAIL: go back out, cannot see the player
                 new BT_Parallel([
                     // #1 action: face the player
                     new BT_FacePlayer(this.player),
@@ -78,8 +78,8 @@ class EnemyController extends Component {
                                 const ai = go.getComponent(EnemyController)
 
                                 const d = Vector2.distance(
-                                    go.transform.position,
-                                    this.player.transform.position
+                                    go.transform.worldPosition,
+                                    this.player.transform.worldPosition
                                 )
                                 return d <= ai.attackDistance
                             },
@@ -93,7 +93,7 @@ class EnemyController extends Component {
                 ])
             ),
             // #2 branch, vv
-            // CONDITION FAIL: if the enemy is not alerted, idle
+            // CONDITION FAIL: if the enemy cannot see the player, idle
             new BT_Idle(),
         ])
 
@@ -221,21 +221,11 @@ class BT_Chase extends BT_Task {
 
         if (!ai || !movement) return BehaviorTree.FAILED
 
-        if (Vector2.distance(
-            gameObject.transform.position,
-            this.target.transform.worldPosition) <= ai.attackDistance) {
-            // set velocity to 0 to stop movement
-            movement.velocity.x = 0
-            movement.velocity.y = 0
-            return BehaviorTree.FAILED
-        }
 
-        // if time is running
-        if (Time.deltaTime > 0) {
-            movement.moveTowards(
-                this.target.transform.worldPosition,
-                ai.speed)
-        }
+        movement.moveTowards(
+            this.target.transform.worldPosition,
+            ai.speed)
+
         return BehaviorTree.RUNNING
     }
 }
