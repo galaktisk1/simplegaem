@@ -4,6 +4,7 @@ class FireballController extends Component {
         this.startCoroutine(this.destroyAfterDelay())
     }
     update() {
+        if (Time.timeScale === 0) return
         const spell = this.gameObject
         const spellPos = spell.transform.position
 
@@ -13,18 +14,32 @@ class FireballController extends Component {
                 const enemypos = e.transform.position
                 const distanceToEnemy = Vector2.distance(spellPos, enemypos)
                 if (distanceToEnemy <= 20) {
-                    let health = e.getComponent(Health)
-                    let damage = 1
-                    health.takeDamage(damage)
+                    const health = e.getComponent(Health)
                     const popupManager = GameObject.find("PopUpManager")
                         .getComponent(PopUpManager)
-                    popupManager.showPopup(damage, e, "red")
+
+                    for (const effect of this.spell.effects) {
+                        if (effect.type === "damage" && effect.attribute === "health") {
+                            const damage = Spell.rollAmount(effect, this.casterLevel)
+                            health.takeDamage(damage)
+                            popupManager.showPopup(damage, e, "red")
+                        }
+                        
+                        // more effects could be handled here
+                    }
+
                     spell.destroy()
                     return
                 }
             }
         }
     }
+
+    init(spell, casterLevel) {
+        this.spell = spell
+        this.casterLevel = casterLevel
+    }
+
     *destroyAfterDelay() {
         yield new WaitForSeconds(this.lifetime)
         this.gameObject.destroy()

@@ -15,10 +15,14 @@ class CastAction extends PlayerAction {
     }
 
     update() {
-        if (this.phase === "selectSpell" && Input.getKeyDown("Escape")) {
+        if (Input.getKeyDown("Escape")) {
             this.closeMenu()
             Time.timeScale = 1
             return this.controller.setAction("move")
+        }
+        if (this.phase === "aim" && this.controller.input.attackPressed) {
+            const targetPosition = this.controller.input.aimPoint
+            if (targetPosition) this.aim(targetPosition)
         }
         return false
     }
@@ -45,6 +49,15 @@ class CastAction extends PlayerAction {
                     this.controller.health.heal(amount)
                 }
             }
+        } else {
+            const position = this.controller.player.transform.position
+            const direction = this.targetPosition.minus(position)
+            const projectile = SceneManager.currentScene.instantiate(
+                new FireballGameObject(),
+                new Vector2(position.x, position.y)
+            )
+            projectile.getComponent(FireballController).init(this.spell, attr.level)
+            projectile.launch(direction)
         }
         this.phase = "recover"
         return this.controller.setAction("move")
@@ -56,18 +69,14 @@ class CastAction extends PlayerAction {
         if (this.spell.target === "caster") return this.resolve() 
         this.phase = "aim"
         Time.timeScale = 0
-        // enter the aim mode here
     }
 
     aim(targetPosition) {
-        // resolve the spell with the chosen target position
+        const position = this.controller.player.transform.position
+        if (targetPosition.minus(position).magnitude === 0) return false
         this.targetPosition = targetPosition
-
-        // resume game
-        Time.timeScale = 1
-        
-        this.resolve()
-        
+        this.controller.player.transform.lookAt(targetPosition)
+        return this.resolve()
     }
 
     // open the spell menu
