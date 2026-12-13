@@ -324,7 +324,8 @@ class CharacterCreatorUI extends Component {
     refreshInventory() {
         if (this.mode !== "sheet") return
 
-        const items = this.inventory?.getInventory() ?? []
+        const items = (this.inventory?.getInventory() ?? [])
+            .filter(item => item.itemDef?.id !== "gold")
         const maxScroll = Math.max(0, items.length - this.inventoryRows.length)
         this.inventoryScroll = Math.max(
             0, Math.min(this.inventoryScroll, maxScroll)

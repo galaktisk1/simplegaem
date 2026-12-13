@@ -7,7 +7,7 @@ class GameSession {
     static playermaxhealth
     static playerattributes = null
     static floor = 0
-    static seed = Date.now()
+    static seed = "demoreel"
     static seedD = GameSession.seed + ":dungeon"
     static seedL = GameSession.seed + ":loot"
     static seedE = GameSession.seed + ":enemies"

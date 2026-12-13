@@ -27,6 +27,7 @@ class InventoryUI extends Component {
         ctx.font = "20px Arial"
         ctx.fillText("Inventory", 10, 28)
         const items = this.inventory.getInventory()
+            .filter(item => item.itemDef?.id !== "gold")
         let y = 60
         for (let i = 0; i < items.length; i++) {
             const item = items[i]
