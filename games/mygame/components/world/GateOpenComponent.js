@@ -9,6 +9,11 @@ class GateOpenComponent extends Component {
     }
 
     update() {
+        const player = GameObject.find("Player")
+        if (player && !player.markForDestroy) {
+            Debug.drawLine(player.transform.position, this.transform.position, "orange")
+        }
+
         if (this.isOpen) return
         // Rotation handling for visuallyopening the gate
         if (this.isOpening) {

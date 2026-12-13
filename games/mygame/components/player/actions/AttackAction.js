@@ -2,10 +2,24 @@ class AttackAction extends PlayerAction {
     swingTime = 0.25
     nextFist = 0
     activeFist
+    swingStart = 0
+    swingEnd = 0
     enter() {
         this.swing = instantiate(new HitboxGameObject(), Vector2.zero)
         this.swing.getComponent(HitboxController).init(this.controller.player, this.controller.weapon)
         this.swing.transform.setParent(this.controller.player.transform)
+
+        // pick slash direction for this swing (draw reads these)
+        const arc = Assets.swordArc
+        const start = Math.atan2(arc[1].y, arc[1].x)
+        const end = Math.atan2(arc[arc.length - 1].y, arc[arc.length - 1].x)
+        if (Math.random() < 0.5) {
+            this.swingStart = start
+            this.swingEnd = end
+        } else {
+            this.swingStart = end
+            this.swingEnd = start
+        }
 
         // set up for fists if the current weapon is fists
         if (this.controller.weapon?.name === "fists") {

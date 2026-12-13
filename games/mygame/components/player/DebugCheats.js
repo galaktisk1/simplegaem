@@ -16,6 +16,10 @@ class DebugCheats extends Component {
         if (Input.getKeyDown("KeyL")) {
             DebugCheats.spawnEnemy("rat")
         }
+
+        if (Input.getKeyDown("Digit0")) {
+            Debug.enabled = !Debug.enabled
+        }
     }
 
     static spawnEnemy(name) {

@@ -141,6 +141,7 @@ class CharacterCreatorUI extends Component {
             this.nextBtn = this.buildButton("Next Page", Vector2.bottomRight, new Vector2(-24, -20))
             this.doneBtn.getComponent(UIButton).addListener(() => this.closeSheet())
             this.nextBtn.getComponent(UIButton).addListener(() => this.nextSheetPage())
+            this.nextBtn.transform.sizeDelta = new Vector2(120, 40)
         }
 
         // BUILD INVENTORY 

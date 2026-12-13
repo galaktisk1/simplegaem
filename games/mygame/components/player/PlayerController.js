@@ -4,6 +4,8 @@ class PlayerController extends Component {
     action = null
     actionTimer = 0
     actionSwapCap = 5
+    swingStart = 0
+    swingEnd = 0
 
     safeRestDistance = 700 // example value, adjust as needed
 
@@ -128,16 +130,20 @@ class PlayerController extends Component {
 
         ctx.save()
 
-        // attack anim
-        const attacking = this.actions && this.action === this.actions.attack
+
+        const attack = this.actions?.attack
+        const attacking = attack && this.action === attack
         const progress = attacking
-            ? Math.min(1, this.actionTimer / this.actions.attack.swingTime)
+            ? Math.min(1, this.actionTimer / attack.swingTime)
             : 0
-        const thrust = Math.sin(progress * Math.PI) * 40
+        if (attacking) {
+            const forward = -Math.PI / 2
+            ctx.rotate(attack.swingStart + progress * (attack.swingEnd - attack.swingStart) - forward)
+        }
 
-        ctx.translate(32, -65 - thrust)
+        ctx.translate(0, -65)
 
-        ctx.fillStyle = "grey"
+        ctx.fillStyle = "#5c5c5c"
         ctx.beginPath()
         ctx.moveTo(-width / 2, 0)
         ctx.lineTo(-width / 2, -length)
@@ -152,8 +158,6 @@ class PlayerController extends Component {
         }
 
         ctx.restore()
-
-        
     }
 
     // sets the current action for the player, exiting the previous one if necessary

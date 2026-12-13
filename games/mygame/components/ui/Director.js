@@ -5,7 +5,7 @@ class Director extends Component {
     // this could hold spawning enemies within the dungeon
     // essentially, this acts as a global manager for game-wide behaviors
 
-    encounterChancePerMinute = 5 // exploring
+    encounterChancePerMinute = 8 // exploring
     encounterChancePerHour = 25 // resting
     minEncounterDistance = 300
     maxEncounterDistance = 600
@@ -59,7 +59,7 @@ class Director extends Component {
 
         return isResting
             ? Math.min(30, 15 + depth * 3)
-            : Math.min(6, 2 + depth)
+            : Math.min(12, 5 + Math.floor(depth * 1.5))
     }
 
     spawnEncounter(encounter) {

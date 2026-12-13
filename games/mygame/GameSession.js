@@ -14,4 +14,11 @@ class GameSession {
     static randomD = new Seed(GameSession.seedD)
     static randomL = new Seed(GameSession.seedL)
     static randomE = new Seed(GameSession.seedE)
+
+    // reseed every floor
+    static seedForFloor(floor = GameSession.floor) {
+        GameSession.randomD = new Seed(`${GameSession.seed}:dungeon:${floor}`)
+        GameSession.randomL = new Seed(`${GameSession.seed}:loot:${floor}`)
+        GameSession.randomE = new Seed(`${GameSession.seed}:enemies:${floor}`)
+    }
 }

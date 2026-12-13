@@ -5,6 +5,13 @@ class ItemPickupComponent extends Component {
         this.msgmanager = GameObject.find("MessageManager").getComponent(MessageManager)
     }
 
+    update() {
+        if (this.gameObject.itemDef?.id !== "key") return
+        const player = GameObject.find("Player")
+        if (!player || player.markForDestroy) return
+        Debug.drawLine(player.transform.position, this.transform.position, "yellow")
+    }
+
     collect() {
         if (!this.isCollected) {
             const player = GameObject.find("Player")
